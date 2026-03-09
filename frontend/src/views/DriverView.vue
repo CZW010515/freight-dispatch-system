@@ -6,6 +6,11 @@
     </div>
     <el-card class="card">
       <h3>我的订单</h3>
+      <div v-if="myVehicle" class="driver-meta">
+        <span class="driver-meta-label">当前车辆</span>
+        <span class="driver-meta-value">{{ myVehicle.plate_no }}</span>
+        <span v-if="myVehicle.driver_name" class="driver-meta-sub">（{{ myVehicle.driver_name }}）</span>
+      </div>
       <el-table :data="orders" v-loading="loading" border>
         <el-table-column prop="order_no" label="订单号" width="140" />
         <el-table-column prop="origin" label="发货地" />
@@ -58,6 +63,7 @@
 import { ref, reactive, onMounted, watch, computed, nextTick } from 'vue'
 import { getMyOrdersPaged } from '../api/orders'
 import { reportLocation } from '../api/locations'
+import { getMyVehicles } from '../api/vehicles'
 import { ElMessage } from 'element-plus'
 import { loadAmapScript } from '../utils/amap'
 import { AMAP_KEY } from '../config/amap'
@@ -70,6 +76,7 @@ const statusMap: Record<string, string> = {
 }
 
 const orders = ref<unknown[]>([])
+const myVehicle = ref<any | null>(null)
 const loading = ref(false)
 const loc = reactive({ lat: 39.9, lng: 116.4, isArrived: false })
 const page = ref(1)
@@ -102,6 +109,17 @@ async function load() {
     total.value = 0
   } finally {
     loading.value = false
+  }
+}
+
+async function loadMyVehicle() {
+  try {
+    const res = await getMyVehicles()
+    const data = (res.data as any) ?? []
+    const list = Array.isArray(data?.results) ? data.results : Array.isArray(data) ? data : []
+    myVehicle.value = list.length ? list[0] : null
+  } catch {
+    myVehicle.value = null
   }
 }
 
@@ -173,6 +191,7 @@ function useMyLocation() {
 
 onMounted(async () => {
   load()
+  await loadMyVehicle()
   await initDriverMap()
 })
 </script>
@@ -197,6 +216,29 @@ onMounted(async () => {
 
 .card {
   border-radius: 14px;
+}
+
+.driver-meta {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 13px;
+  color: #4b5563;
+  margin-bottom: 10px;
+}
+
+.driver-meta-label {
+  font-weight: 600;
+  color: #6b7280;
+}
+
+.driver-meta-value {
+  font-weight: 600;
+  color: #111827;
+}
+
+.driver-meta-sub {
+  color: #9ca3af;
 }
 
 .pager {

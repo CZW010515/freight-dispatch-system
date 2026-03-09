@@ -1,14 +1,8 @@
 <template>
   <div class="dashboard">
     <div class="page-header">
-      <div>
-        <h2>{{ pageTitle }}</h2>
-        <p class="desc">{{ pageDesc }}</p>
-      </div>
-      <div class="welcome">
-        <span class="welcome-label">欢迎回来</span>
-        <span class="welcome-name">{{ auth.user?.username }}</span>
-      </div>
+      <h2>{{ pageTitle }}</h2>
+      <p class="desc">{{ pageDesc }}</p>
     </div>
 
     <el-row v-if="auth.isDispatcher || auth.isAdmin" :gutter="16" class="stat-row">
@@ -667,9 +661,6 @@ onBeforeUnmount(() => {
 }
 
 .page-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
   padding: 4px 0;
 }
 
@@ -686,23 +677,6 @@ onBeforeUnmount(() => {
   color: #6b7280;
   margin: 0;
   line-height: 1.5;
-}
-
-.welcome {
-  text-align: right;
-}
-
-.welcome-label {
-  font-size: 12px;
-  color: #9ca3af;
-  display: block;
-  margin-bottom: 2px;
-}
-
-.welcome-name {
-  font-size: 16px;
-  font-weight: 600;
-  color: #374151;
 }
 
 .stat-row {
