@@ -20,19 +20,19 @@
         :data="pageRows"
         v-loading="loading"
         border
-        style="width: 100%"
+        class="location-table"
         highlight-current-row
         @current-change="onTableCurrentChange"
       >
-        <el-table-column label="车辆" width="120">
-          <template #default="{ row }">{{ row.vehicle?.plate_no || row.vehicle?.driver_name }}</template>
+        <el-table-column label="车辆" min-width="140">
+          <template #default="{ row }">{{ row.vehicle?.plate_no || row.vehicle?.driver_name || '—' }}</template>
         </el-table-column>
-        <el-table-column prop="lat" label="纬度" width="120" />
-        <el-table-column prop="lng" label="经度" width="120" />
-        <el-table-column prop="is_arrived" label="已到达" width="80">
+        <el-table-column prop="lat" label="纬度" min-width="120" />
+        <el-table-column prop="lng" label="经度" min-width="120" />
+        <el-table-column prop="is_arrived" label="已到达" min-width="90">
           <template #default="{ row }">{{ row.is_arrived ? '是' : '否' }}</template>
         </el-table-column>
-        <el-table-column prop="created_at" label="上报时间" width="190">
+        <el-table-column prop="created_at" label="上报时间" min-width="180">
           <template #default="{ row }">{{ formatDateTime(row.created_at) }}</template>
         </el-table-column>
       </el-table>
@@ -58,6 +58,7 @@ import { getLatestLocations } from '../api/locations'
 import { formatDateTime } from '../utils/datetime'
 import { loadAmapScript } from '../utils/amap'
 import { AMAP_KEY } from '../config/amap'
+import { ElMessage } from 'element-plus'
 
 const locations = ref<unknown[]>([])
 const loading = ref(false)
@@ -129,8 +130,16 @@ function updateMapMarkers() {
     markers.push(marker)
     bounds.push([lng, lat])
   })
-  if (bounds.length) {
-    mapInstance.setFitView(bounds, { padding: 50 })
+  if (bounds.length > 0 && markers.length > 0) {
+    try {
+      // 高德 setFitView 需传入 Overlay 数组（有 getBounds），不能传坐标数组
+      mapInstance.setFitView(markers, { padding: 50 })
+    } catch {
+      // 自适应失败则居中并缩放
+      const [lng, lat] = bounds[0]
+      mapInstance.setCenter([lng, lat])
+      mapInstance.setZoom(10)
+    }
   }
 }
 
@@ -151,16 +160,47 @@ function onTableCurrentChange(row: any) {
   }
 }
 
+function normalizeLocationList(data: unknown): any[] {
+  if (Array.isArray(data)) return [...data]
+  if (data && typeof data === 'object') {
+    const o = data as Record<string, unknown>
+    if (Array.isArray(o.results)) return [...o.results]
+    if (Array.isArray(o.data)) return [...o.data]
+  }
+  return []
+}
+
 async function load() {
   loading.value = true
   try {
     const res = await getLatestLocations()
-    locations.value = res.data ?? []
+    const list = normalizeLocationList(res.data)
+    locations.value = list
     page.value = 1
     await nextTick()
-    updateMapMarkers()
-  } catch {
-    locations.value = []
+    try {
+      updateMapMarkers()
+    } catch {
+      // 地图打点失败不影响表格展示，不向外抛
+    }
+  } catch (e: unknown) {
+    const err = e as { response?: { status?: number; data?: unknown }; message?: string }
+    // 若有 200 响应体（例如重试后成功但被当作异常），仍用其数据展示
+    if (err.response?.status === 200 && err.response?.data != null) {
+      locations.value = normalizeLocationList(err.response.data)
+      page.value = 1
+      await nextTick()
+      try {
+        updateMapMarkers()
+      } catch {}
+    } else {
+      locations.value = []
+      const msg =
+        (err.response?.data as { detail?: string })?.detail ||
+        err.message ||
+        '加载实时位置失败，请检查网络或权限后重试'
+      ElMessage.warning(msg)
+    }
   } finally {
     loading.value = false
   }
@@ -174,7 +214,17 @@ function onPageChange() {
   // client-side pagination
 }
 
-watch(locations, () => updateMapMarkers(), { deep: true })
+watch(
+  locations,
+  () => {
+    try {
+      updateMapMarkers()
+    } catch {
+      // 地图打点异常不影响表格
+    }
+  },
+  { deep: true }
+)
 
 onMounted(async () => {
   await initMap()
@@ -202,6 +252,11 @@ onMounted(async () => {
 
 .card {
   border-radius: 14px;
+  width: 100%;
+}
+
+.location-table {
+  width: 100% !important;
 }
 
 .toolbar {

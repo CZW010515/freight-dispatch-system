@@ -2,8 +2,6 @@ from rest_framework import generics, status
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.views import APIView
-from django.utils import timezone
-from datetime import timedelta
 
 from accounts.models import Driver
 from .models import LocationLog
@@ -31,20 +29,21 @@ class LocationReportView(APIView):
 
 
 class LocationLatestView(APIView):
-    """获取各车辆最新位置（调度员/管理员）"""
+    """获取各车辆最新位置（调度员/管理员），每车一条最近记录，不限制时间范围"""
     permission_classes = [IsAuthenticated, IsDispatcherOrAdmin]
 
     def get(self, request):
-        since = request.query_params.get('since')  # 可选：仅返回该时间之后
-        qs = LocationLog.objects.filter(
-            created_at__gte=timezone.now() - timedelta(hours=24)
-        ).select_related('vehicle__driver__user').order_by('-created_at')
+        # 每辆车只取最新一条，不按时间过滤，初始化数据与历史上报都会显示
         seen = set()
         results = []
+        qs = LocationLog.objects.select_related('vehicle__driver__user').order_by('-created_at')
         for log in qs:
             if log.vehicle_id not in seen:
                 seen.add(log.vehicle_id)
-                results.append(LocationLogSerializer(log).data)
+                try:
+                    results.append(LocationLogSerializer(log).data)
+                except Exception:
+                    continue  # 单条失败则跳过，避免整接口 500
         return Response(results)
 
 
