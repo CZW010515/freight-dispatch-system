@@ -259,6 +259,16 @@ onMounted(async () => {
   width: 100% !important;
 }
 
+/* 表格行可点击：鼠标显示手指 */
+.location-table :deep(.el-table__body tr) {
+  cursor: pointer;
+}
+
+/* 轻微 hover 提示（不影响 Element 默认样式） */
+.location-table :deep(.el-table__body tr:hover > td.el-table__cell) {
+  background-color: #f8fafc;
+}
+
 .toolbar {
   display: flex;
   justify-content: space-between;
@@ -278,7 +288,8 @@ onMounted(async () => {
 
 .map-container {
   width: 100%;
-  height: 360px;
+  height: min(560px, 55vh);
+  min-height: 420px;
   border-radius: 8px;
   overflow: hidden;
   background: #f3f4f6;

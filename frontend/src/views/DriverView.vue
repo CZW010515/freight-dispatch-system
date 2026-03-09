@@ -44,17 +44,18 @@
           <el-button type="primary" @click="report">上报</el-button>
         </el-form-item>
       </el-form>
-      <div v-if="driverMapReady" class="driver-map-wrap">
+      <div v-if="amapKeyValid" class="driver-map-wrap">
         <div ref="driverMapRef" class="driver-map"></div>
         <p class="map-tip">点击地图可选取上报坐标</p>
-        <el-button size="small" @click="useMyLocation">定位到当前位置</el-button>
+        <el-button size="small" :loading="locating" @click="useMyLocation">定位到当前位置</el-button>
       </div>
+      <div v-else class="map-tip map-tip-warn">请配置 VITE_AMAP_KEY 以使用地图选点</div>
     </el-card>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted, watch } from 'vue'
+import { ref, reactive, onMounted, watch, computed, nextTick } from 'vue'
 import { getMyOrdersPaged } from '../api/orders'
 import { reportLocation } from '../api/locations'
 import { ElMessage } from 'element-plus'
@@ -76,6 +77,8 @@ const pageSize = ref(15)
 const total = ref(0)
 const driverMapRef = ref<HTMLDivElement | null>(null)
 const driverMapReady = ref(false)
+const locating = ref(false)
+const amapKeyValid = computed(() => AMAP_KEY && AMAP_KEY !== 'YOUR_AMAP_KEY')
 let driverMapInstance: any = null
 let driverMarker: any = null
 
@@ -117,7 +120,9 @@ async function report() {
 }
 
 async function initDriverMap() {
-  if (!driverMapRef.value || !AMAP_KEY || AMAP_KEY === 'YOUR_AMAP_KEY') return
+  if (!amapKeyValid.value) return
+  await nextTick()
+  if (!driverMapRef.value) return
   try {
     const AMap = await loadAmapScript()
     driverMapInstance = new AMap.Map(driverMapRef.value, {
@@ -151,13 +156,18 @@ function useMyLocation() {
     ElMessage.warning('当前浏览器不支持定位')
     return
   }
+  locating.value = true
   navigator.geolocation.getCurrentPosition(
     (pos) => {
       loc.lat = Math.round(pos.coords.latitude * 1e6) / 1e6
       loc.lng = Math.round(pos.coords.longitude * 1e6) / 1e6
       ElMessage.success('已填入当前坐标')
+      locating.value = false
     },
-    () => ElMessage.error('定位失败，请检查权限或网络')
+    () => {
+      ElMessage.error('定位失败，请检查权限或网络')
+      locating.value = false
+    }
   )
 }
 
@@ -209,7 +219,8 @@ onMounted(async () => {
 
 .driver-map {
   width: 100%;
-  height: 280px;
+  height: min(400px, 45vh);
+  min-height: 280px;
   border-radius: 8px;
   overflow: hidden;
   background: #f3f4f6;
@@ -219,6 +230,14 @@ onMounted(async () => {
   font-size: 12px;
   color: #6b7280;
   margin: 8px 0;
+}
+
+.map-tip-warn {
+  color: #f59e0b;
+  background: #fffbeb;
+  padding: 12px 16px;
+  border-radius: 8px;
+  margin-top: 12px;
 }
 
 .card-report {
