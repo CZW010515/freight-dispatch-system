@@ -219,8 +219,8 @@ onMounted(async () => {
 
 .driver-map {
   width: 100%;
-  height: min(400px, 45vh);
-  min-height: 280px;
+  height: min(560px, 55vh);
+  min-height: 380px;
   border-radius: 8px;
   overflow: hidden;
   background: #f3f4f6;
