@@ -13,6 +13,6 @@ export function planRoute(orderId: number, waypoints: unknown[], distanceKm?: nu
   })
 }
 
-export function getDispatchRecords() {
-  return request.get('/dispatch/records/')
+export function getDispatchRecords(params?: Record<string, unknown>) {
+  return request.get('/dispatch/records/', { params })
 }

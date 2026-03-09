@@ -2,6 +2,12 @@
   <el-container class="layout">
     <el-header class="header">
       <div class="header-left">
+        <div class="collapse-btn" @click="isCollapse = !isCollapse">
+          <el-icon>
+            <Fold v-if="!isCollapse" />
+            <Expand v-else />
+          </el-icon>
+        </div>
         <div class="logo">FD</div>
         <div class="brand">
           <div class="title">货运调度系统</div>
@@ -9,11 +15,14 @@
         </div>
       </div>
       <div class="header-right">
-        <span class="role-tag">{{ auth.user?.role_display }}</span>
         <el-dropdown @command="handleCommand">
           <span class="user">
-            {{ auth.user?.username }}
-            <el-icon><ArrowDown /></el-icon>
+            <span class="avatar">{{ userInitials }}</span>
+            <span class="user-info">
+              <span class="user-name">{{ auth.user?.username }}</span>
+              <span class="user-role">{{ auth.user?.role_display }}</span>
+            </span>
+            <el-icon class="user-arrow"><ArrowDown /></el-icon>
           </span>
           <template #dropdown>
             <el-dropdown-menu>
@@ -24,8 +33,14 @@
       </div>
     </el-header>
     <el-container class="body">
-      <el-aside width="220px" class="aside">
-        <el-menu :default-active="$route.path" router class="menu" :collapse-transition="false">
+      <el-aside :width="isCollapse ? '64px' : '220px'" class="aside">
+        <el-menu
+          :default-active="$route.path"
+          router
+          class="menu"
+          :collapse="isCollapse"
+          :collapse-transition="false"
+        >
           <el-menu-item index="/dashboard">
             <el-icon><Odometer /></el-icon>
             <span>仪表盘</span>
@@ -66,15 +81,34 @@
 </template>
 
 <script setup lang="ts">
+import { ref, computed } from 'vue'
 import { useAuthStore } from '../stores/auth'
 import { useRouter } from 'vue-router'
-import { ArrowDown, Odometer, Document, MapLocation, Location, List, Van } from '@element-plus/icons-vue'
+import { ElMessageBox } from 'element-plus'
+import { ArrowDown, Odometer, Document, MapLocation, Location, List, Van, Fold, Expand } from '@element-plus/icons-vue'
 
 const auth = useAuthStore()
 const router = useRouter()
+const isCollapse = ref(false)
 
-function handleCommand(cmd: string) {
+const userInitials = computed(() => {
+  const name = auth.user?.username || ''
+  if (!name) return 'U'
+  return name.slice(0, 2).toUpperCase()
+})
+
+async function handleCommand(cmd: string) {
   if (cmd === 'logout') {
+    try {
+      await ElMessageBox.confirm('确定要退出当前账号吗？', '确认退出', {
+        type: 'warning',
+        confirmButtonText: '退出登录',
+        cancelButtonText: '取消',
+        autofocus: false,
+      })
+    } catch {
+      return
+    }
     auth.logout()
     router.push('/login')
   }
@@ -90,62 +124,135 @@ function handleCommand(cmd: string) {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 0 24px;
-  background: linear-gradient(120deg, #3b82f6, #2563eb);
+  padding: 0 28px;
+  height: 56px;
+  background: radial-gradient(circle at 0% 0%, #1f2937 0%, #1e3a8a 35%, #2563eb 65%, #eff6ff 115%);
   color: #fff;
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.25);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06), 0 4px 16px rgba(0, 0, 0, 0.12);
 }
 
 .header-left {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
+}
+
+.collapse-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(15, 23, 42, 0.18);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #e5ebff;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s, transform 0.15s;
+}
+.collapse-btn:hover {
+  background: rgba(15, 23, 42, 0.32);
+  border-color: rgba(255, 255, 255, 0.4);
+  transform: translateY(-1px);
 }
 
 .logo {
-  width: 36px;
-  height: 36px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.15);
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.08);
   display: flex;
   align-items: center;
   justify-content: center;
   font-weight: 800;
-  letter-spacing: 1px;
+  font-size: 14px;
+  letter-spacing: 0.5px;
 }
 
 .brand .title {
-  font-size: 18px;
-  font-weight: 700;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
 }
 
 .brand .subtitle {
   font-size: 11px;
-  opacity: 0.8;
+  opacity: 0.7;
+  margin-top: 1px;
 }
 
 .header-right {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
 }
 
 .role-tag {
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: rgba(15, 23, 42, 0.25);
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.1);
   font-size: 12px;
+  font-weight: 500;
 }
 
 .user {
   cursor: pointer;
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 10px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: #f9fafb;
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.15);
+  transition: background 0.2s, box-shadow 0.2s, transform 0.15s;
+}
+.user:hover {
+  background: #ffffff;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.2);
+  transform: translateY(-1px);
+}
+
+.avatar {
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  background: radial-gradient(circle at 30% 20%, #e0f2fe, #60a5fa);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: #0b1120;
+}
+
+.user-info {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+}
+
+.user-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: #111827;
+}
+
+.user-role {
+  margin-top: 2px;
+  font-size: 11px;
+  color: #6b7280;
+}
+
+.user-arrow {
+  color: #9ca3af;
+  font-size: 16px;
 }
 
 .body {
-  height: calc(100vh - 64px);
+  height: calc(100vh - 56px);
 }
 
 .aside {
@@ -160,7 +267,7 @@ function handleCommand(cmd: string) {
 
 .main {
   background: transparent;
-  padding: 20px 24px;
+  padding: 20px 0 20px 24px;
   overflow: auto;
 }
 

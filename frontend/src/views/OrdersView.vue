@@ -6,11 +6,11 @@
     </div>
     <el-card class="card">
       <el-form :inline="true" class="toolbar">
-        <el-form-item>
-          <el-input v-model="filters.search" placeholder="订单号/地址" clearable @clear="load" />
+        <el-form-item class="w-search">
+          <el-input v-model="filters.search" placeholder="订单号/地址" clearable @clear="onSearch" />
         </el-form-item>
-        <el-form-item>
-          <el-select v-model="filters.status" placeholder="状态" clearable>
+        <el-form-item class="w-status">
+          <el-select v-model="filters.status" placeholder="状态" clearable @clear="onSearch">
             <el-option label="待分配" value="pending" />
             <el-option label="已分配" value="assigned" />
             <el-option label="运输中" value="in_transit" />
@@ -18,7 +18,7 @@
           </el-select>
         </el-form-item>
         <el-form-item>
-          <el-button type="primary" @click="load">查询</el-button>
+          <el-button type="primary" @click="onSearch">查询</el-button>
           <el-button @click="showCreate = true">新建订单</el-button>
         </el-form-item>
       </el-form>
@@ -38,6 +38,18 @@
           </template>
         </el-table-column>
       </el-table>
+
+      <div class="pager">
+        <el-pagination
+          v-model:current-page="page"
+          v-model:page-size="pageSize"
+          :page-sizes="[10, 15, 20, 50, 100]"
+          layout="total, sizes, prev, pager, next, jumper"
+          :total="total"
+          @current-change="load"
+          @size-change="onSizeChange"
+        />
+      </div>
     </el-card>
 
     <el-dialog v-model="showAssign" title="分配订单" width="420px">
@@ -99,17 +111,46 @@ const assignLoading = ref(false)
 const assignForm = reactive<{ orderId?: number; vehicleId?: number }>({})
 const createForm = reactive<Record<string, unknown>>({})
 const filters = reactive<{ search?: string; status?: string }>({})
+const page = ref(1)
+const pageSize = ref(15)
+const total = ref(0)
 
 async function load() {
   loading.value = true
   try {
-    const res = await getOrders({ search: filters.search || undefined, status: filters.status || undefined })
-    list.value = res.data?.results ?? res.data ?? []
+    const res = await getOrders({
+      search: filters.search || undefined,
+      status: filters.status || undefined,
+      page: page.value,
+      page_size: pageSize.value,
+    })
+    const results = res.data?.results
+    if (Array.isArray(results)) {
+      list.value = results
+      total.value = Number(res.data?.count ?? results.length)
+    } else if (Array.isArray(res.data)) {
+      list.value = res.data
+      total.value = res.data.length
+    } else {
+      list.value = []
+      total.value = 0
+    }
   } catch {
     list.value = []
+    total.value = 0
   } finally {
     loading.value = false
   }
+}
+
+function onSearch() {
+  page.value = 1
+  load()
+}
+
+function onSizeChange() {
+  page.value = 1
+  load()
 }
 
 async function loadVehicles() {
@@ -171,6 +212,7 @@ onMounted(load)
   display: flex;
   flex-direction: column;
   gap: 16px;
+  width: 100%;
 }
 
 .page-header h2 {
@@ -189,5 +231,22 @@ onMounted(load)
 
 .toolbar {
   margin-bottom: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.w-search :deep(.el-input) {
+  width: 260px;
+}
+
+.w-status :deep(.el-select) {
+  width: 140px;
+}
+
+.pager {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
 }
 </style>

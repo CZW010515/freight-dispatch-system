@@ -6,7 +6,7 @@
     </div>
     <el-card class="card">
       <h3>我的订单</h3>
-      <el-table :data="orders" v-loading="loading">
+      <el-table :data="orders" v-loading="loading" border>
         <el-table-column prop="order_no" label="订单号" width="140" />
         <el-table-column prop="origin" label="发货地" />
         <el-table-column prop="destination" label="目的地" />
@@ -14,6 +14,17 @@
           <template #default="{ row }">{{ statusMap[row.status] }}</template>
         </el-table-column>
       </el-table>
+      <div class="pager">
+        <el-pagination
+          v-model:current-page="page"
+          v-model:page-size="pageSize"
+          :page-sizes="[10, 15, 20, 50, 100]"
+          layout="total, sizes, prev, pager, next"
+          :total="total"
+          @current-change="load"
+          @size-change="onSizeChange"
+        />
+      </div>
       <el-empty v-if="!loading && !orders.length" description="暂无分配订单" />
     </el-card>
 
@@ -39,7 +50,7 @@
 
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue'
-import { getMyOrders } from '../api/orders'
+import { getMyOrdersPaged } from '../api/orders'
 import { reportLocation } from '../api/locations'
 import { ElMessage } from 'element-plus'
 
@@ -53,18 +64,36 @@ const statusMap: Record<string, string> = {
 const orders = ref<unknown[]>([])
 const loading = ref(false)
 const loc = reactive({ lat: 39.9, lng: 116.4, isArrived: false })
+const page = ref(1)
+const pageSize = ref(15)
+const total = ref(0)
 
 async function load() {
   loading.value = true
   try {
-    const res = await getMyOrders()
-    // 兼容分页和非分页两种返回格式，确保传给 el-table 的始终是数组
-    orders.value = (res.data as any)?.results ?? res.data ?? []
+    const res = await getMyOrdersPaged({ page: page.value, page_size: pageSize.value })
+    const results = (res.data as any)?.results
+    if (Array.isArray(results)) {
+      orders.value = results
+      total.value = Number((res.data as any)?.count ?? results.length)
+    } else if (Array.isArray((res.data as any))) {
+      orders.value = res.data as any
+      total.value = (res.data as any).length
+    } else {
+      orders.value = []
+      total.value = 0
+    }
   } catch {
     orders.value = []
+    total.value = 0
   } finally {
     loading.value = false
   }
+}
+
+function onSizeChange() {
+  page.value = 1
+  load()
 }
 
 async function report() {
@@ -84,6 +113,7 @@ onMounted(load)
   display: flex;
   flex-direction: column;
   gap: 16px;
+  width: 100%;
 }
 
 .page-header h2 {
@@ -98,5 +128,11 @@ onMounted(load)
 
 .card {
   border-radius: 14px;
+}
+
+.pager {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
 }
 </style>

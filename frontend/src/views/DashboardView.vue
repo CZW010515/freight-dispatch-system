@@ -670,16 +670,22 @@ onBeforeUnmount(() => {
   display: flex;
   justify-content: space-between;
   align-items: flex-end;
+  padding: 4px 0;
 }
 
 .page-header h2 {
-  font-size: 22px;
-  margin-bottom: 4px;
+  font-size: 20px;
+  font-weight: 600;
+  margin: 0 0 6px 0;
+  color: #1f2937;
+  letter-spacing: -0.02em;
 }
 
 .desc {
   font-size: 13px;
   color: #6b7280;
+  margin: 0;
+  line-height: 1.5;
 }
 
 .welcome {
@@ -690,56 +696,78 @@ onBeforeUnmount(() => {
   font-size: 12px;
   color: #9ca3af;
   display: block;
+  margin-bottom: 2px;
 }
 
 .welcome-name {
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 600;
+  color: #374151;
 }
 
 .stat-row {
-  margin-top: 12px;
+  margin-top: 16px;
 }
 
-.stat-card {
-  border-radius: 14px;
+.stat-row :deep(.el-card) {
+  border-radius: 12px;
+  border: 1px solid rgba(0, 0, 0, 0.06);
   overflow: hidden;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+.stat-row :deep(.el-card:hover) {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+}
+
+.stat-card .stat {
+  padding: 2px 0;
 }
 
 .stat {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
 }
 
 .label {
-  color: #9ca3af;
+  color: #6b7280;
   font-size: 13px;
+  font-weight: 500;
 }
 
 .val {
-  font-size: 26px;
+  font-size: 28px;
   font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #111827;
 }
 
 .val.small {
-  font-size: 18px;
+  font-size: 16px;
+  font-weight: 600;
+  color: #059669;
 }
 
+/* 统计卡片 - 更柔和、有层次 */
 .pending :deep(.el-card__body) {
-  background: linear-gradient(135deg, #ffedd5, #fed7aa);
+  background: linear-gradient(145deg, #fff7ed 0%, #ffedd5 100%);
+  border-left: 3px solid #f97316;
 }
 
 .transit :deep(.el-card__body) {
-  background: linear-gradient(135deg, #dcfce7, #bbf7d0);
+  background: linear-gradient(145deg, #f0fdf4 0%, #dcfce7 100%);
+  border-left: 3px solid #22c55e;
 }
 
 .vehicles :deep(.el-card__body) {
-  background: linear-gradient(135deg, #dbeafe, #bfdbfe);
+  background: linear-gradient(145deg, #eff6ff 0%, #dbeafe 100%);
+  border-left: 3px solid #3b82f6;
 }
 
 .safe :deep(.el-card__body) {
-  background: linear-gradient(135deg, #f5f3ff, #e5e7eb);
+  background: linear-gradient(145deg, #fafafa 0%, #f3f4f6 100%);
+  border-left: 3px solid #10b981;
 }
 
 .chart-row {

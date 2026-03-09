@@ -14,16 +14,17 @@
         <el-descriptions-item label="优先级">{{ order.priority }}</el-descriptions-item>
         <el-descriptions-item label="区域">{{ order.region_name || '-' }}</el-descriptions-item>
         <el-descriptions-item label="运费">{{ order.freight_fee ?? '-' }}</el-descriptions-item>
-        <el-descriptions-item label="创建时间">{{ order.created_at }}</el-descriptions-item>
+        <el-descriptions-item label="创建时间">{{ formatDateTime(order.created_at) }}</el-descriptions-item>
       </el-descriptions>
     </el-card>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, computed } from 'vue'
+import { ref, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { getOrder } from '../api/orders'
+import { formatDateTime } from '../utils/datetime'
 
 const statusMap: Record<string, string> = {
   pending: '待分配',
@@ -34,7 +35,7 @@ const statusMap: Record<string, string> = {
 }
 
 const route = useRoute()
-const order = ref<Record<string, unknown> | null>(null)
+const order = ref<Record<string, any> | null>(null)
 
 onMounted(async () => {
   const id = Number(route.params.id)

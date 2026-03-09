@@ -19,3 +19,7 @@ export function updateOrder(id: number, data: Record<string, unknown>) {
 export function getMyOrders() {
   return request.get('/orders/my/')
 }
+
+export function getMyOrdersPaged(params?: Record<string, unknown>) {
+  return request.get('/orders/my/', { params })
+}

@@ -7,7 +7,7 @@
     <el-card class="card">
       <el-form :inline="true">
         <el-form-item label="订单">
-          <el-select v-model="orderId" placeholder="选择订单" clearable filterable>
+          <el-select v-model="orderId" placeholder="选择订单" clearable filterable class="w-order">
             <el-option v-for="o in orders" :key="o.id" :label="`${o.order_no} ${o.origin}→${o.destination}`" :value="o.id" />
           </el-select>
         </el-form-item>
@@ -59,6 +59,7 @@ async function planRoute() {
   display: flex;
   flex-direction: column;
   gap: 16px;
+  width: 100%;
 }
 
 .page-header h2 {
@@ -79,5 +80,9 @@ async function planRoute() {
   color: #999;
   font-size: 12px;
   margin-top: 8px;
+}
+
+.w-order {
+  width: 320px;
 }
 </style>
