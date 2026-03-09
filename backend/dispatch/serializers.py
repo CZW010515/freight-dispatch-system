@@ -4,6 +4,14 @@ from orders.serializers import OrderListSerializer
 from vehicles.serializers import VehicleListSerializer
 
 
+class RouteListSerializer(serializers.ModelSerializer):
+    order = OrderListSerializer(read_only=True)
+
+    class Meta:
+        model = Route
+        fields = ['id', 'order', 'distance_km', 'estimated_hours', 'created_at']
+
+
 class RouteSerializer(serializers.ModelSerializer):
     class Meta:
         model = Route

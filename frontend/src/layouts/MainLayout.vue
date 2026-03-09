@@ -81,36 +81,46 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
-import { useAuthStore } from '../stores/auth'
-import { useRouter } from 'vue-router'
-import { ElMessageBox } from 'element-plus'
-import { ArrowDown, Odometer, Document, MapLocation, Location, List, Van, Fold, Expand } from '@element-plus/icons-vue'
+import { ref, computed } from "vue";
+import { useAuthStore } from "../stores/auth";
+import { useRouter } from "vue-router";
+import { ElMessageBox } from "element-plus";
+import {
+  ArrowDown,
+  Odometer,
+  Document,
+  MapLocation,
+  Location,
+  List,
+  Van,
+  Fold,
+  Expand,
+} from "@element-plus/icons-vue";
 
-const auth = useAuthStore()
-const router = useRouter()
-const isCollapse = ref(false)
+const auth = useAuthStore();
+const router = useRouter();
+const isCollapse = ref(false);
 
 const userInitials = computed(() => {
-  const name = auth.user?.username || ''
-  if (!name) return 'U'
-  return name.slice(0, 2).toUpperCase()
-})
+  const name = auth.user?.username || "";
+  if (!name) return "U";
+  return name.slice(0, 2).toUpperCase();
+});
 
 async function handleCommand(cmd: string) {
-  if (cmd === 'logout') {
+  if (cmd === "logout") {
     try {
-      await ElMessageBox.confirm('确定要退出当前账号吗？', '确认退出', {
-        type: 'warning',
-        confirmButtonText: '退出登录',
-        cancelButtonText: '取消',
+      await ElMessageBox.confirm("确定要退出当前账号吗？", "确认退出", {
+        type: "warning",
+        confirmButtonText: "确定",
+        cancelButtonText: "取消",
         autofocus: false,
-      })
+      });
     } catch {
-      return
+      return;
     }
-    auth.logout()
-    router.push('/login')
+    auth.logout();
+    router.push("/login");
   }
 }
 </script>
@@ -126,9 +136,17 @@ async function handleCommand(cmd: string) {
   align-items: center;
   padding: 0 28px;
   height: 56px;
-  background: radial-gradient(circle at 0% 0%, #1f2937 0%, #1e3a8a 35%, #2563eb 65%, #eff6ff 115%);
+  background: radial-gradient(
+    circle at 0% 0%,
+    #1f2937 0%,
+    #1e3a8a 35%,
+    #2563eb 65%,
+    #eff6ff 115%
+  );
   color: #fff;
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06), 0 4px 16px rgba(0, 0, 0, 0.12);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.06),
+    0 4px 16px rgba(0, 0, 0, 0.12);
 }
 
 .header-left {
@@ -148,7 +166,10 @@ async function handleCommand(cmd: string) {
   justify-content: center;
   color: #e5ebff;
   cursor: pointer;
-  transition: background 0.2s, border-color 0.2s, transform 0.15s;
+  transition:
+    background 0.2s,
+    border-color 0.2s,
+    transform 0.15s;
 }
 .collapse-btn:hover {
   background: rgba(15, 23, 42, 0.32);
@@ -207,7 +228,10 @@ async function handleCommand(cmd: string) {
   background: #f9fafb;
   border: 1px solid rgba(15, 23, 42, 0.06);
   box-shadow: 0 4px 12px rgba(15, 23, 42, 0.15);
-  transition: background 0.2s, box-shadow 0.2s, transform 0.15s;
+  transition:
+    background 0.2s,
+    box-shadow 0.2s,
+    transform 0.15s;
 }
 .user:hover {
   background: #ffffff;

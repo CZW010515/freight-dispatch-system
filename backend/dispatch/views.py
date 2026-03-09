@@ -6,7 +6,7 @@ from rest_framework.views import APIView
 from orders.models import Order, OrderAssignment
 from vehicles.models import Vehicle
 from .models import Route, DispatchRecord
-from .serializers import RouteSerializer, DispatchRecordSerializer
+from .serializers import RouteSerializer, RouteListSerializer, DispatchRecordSerializer
 from accounts.permissions import IsDispatcherOrAdmin, OrderRegionPermission
 
 
@@ -71,6 +71,20 @@ class RoutePlanView(APIView):
             }
         )
         return Response(RouteSerializer(route).data)
+
+
+class RouteListView(generics.ListAPIView):
+    """路线列表 - 已规划路线的订单"""
+    permission_classes = [IsAuthenticated, IsDispatcherOrAdmin]
+    serializer_class = RouteListSerializer
+    queryset = Route.objects.select_related('order').order_by('-created_at')
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        user = self.request.user
+        if user.role == 'dispatcher' and hasattr(user, 'dispatcher_profile') and user.dispatcher_profile.region_id:
+            qs = qs.filter(order__region_id=user.dispatcher_profile.region_id)
+        return qs
 
 
 class RouteDetailView(generics.RetrieveAPIView):

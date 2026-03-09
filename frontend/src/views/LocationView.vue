@@ -8,7 +8,22 @@
       <div class="toolbar">
         <el-button @click="load">刷新</el-button>
       </div>
-      <el-table :data="pageRows" v-loading="loading" border style="width: 100%">
+
+      <div v-if="amapKeyValid" class="map-section">
+        <div ref="mapRef" class="map-container"></div>
+      </div>
+      <div v-else class="tip-warn">
+        请配置 VITE_AMAP_KEY 以显示地图。表格数据正常展示。
+      </div>
+
+      <el-table
+        :data="pageRows"
+        v-loading="loading"
+        border
+        style="width: 100%"
+        highlight-current-row
+        @current-change="onTableCurrentChange"
+      >
         <el-table-column label="车辆" width="120">
           <template #default="{ row }">{{ row.vehicle?.plate_no || row.vehicle?.driver_name }}</template>
         </el-table-column>
@@ -38,14 +53,20 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, computed } from 'vue'
+import { ref, onMounted, computed, watch, nextTick } from 'vue'
 import { getLatestLocations } from '../api/locations'
 import { formatDateTime } from '../utils/datetime'
+import { loadAmapScript } from '../utils/amap'
+import { AMAP_KEY } from '../config/amap'
 
 const locations = ref<unknown[]>([])
 const loading = ref(false)
 const page = ref(1)
 const pageSize = ref(15)
+const mapRef = ref<HTMLDivElement | null>(null)
+
+const amapKeyValid = computed(() => AMAP_KEY && AMAP_KEY !== 'YOUR_AMAP_KEY')
+
 const total = computed(() => (Array.isArray(locations.value) ? locations.value.length : 0))
 const pageRows = computed(() => {
   const arr = Array.isArray(locations.value) ? (locations.value as any[]) : []
@@ -53,12 +74,91 @@ const pageRows = computed(() => {
   return arr.slice(start, start + pageSize.value)
 })
 
+let mapInstance: any = null
+const markers: any[] = []
+const infoWindows: any[] = []
+const locationList = ref<any[]>([])
+
+async function initMap() {
+  if (!mapRef.value || !amapKeyValid.value) return
+  try {
+    const AMap = await loadAmapScript()
+    mapInstance = new AMap.Map(mapRef.value, {
+      zoom: 8,
+      center: [116.397428, 39.90923],
+      viewMode: '2D',
+    })
+  } catch {
+    // 地图加载失败时静默
+  }
+}
+
+function updateMapMarkers() {
+  if (!mapInstance || !(window as any).AMap) return
+  const AMap = (window as any).AMap
+  markers.forEach((m) => m.setMap(null))
+  markers.length = 0
+  infoWindows.forEach((w) => w.close())
+  infoWindows.length = 0
+  const arr = Array.isArray(locations.value) ? (locations.value as any[]) : []
+  locationList.value = arr
+  if (arr.length === 0) return
+  const bounds: number[][] = []
+  arr.forEach((row, index) => {
+    const lat = Number(row.lat)
+    const lng = Number(row.lng)
+    if (Number.isNaN(lat) || Number.isNaN(lng)) return
+    const label = row.vehicle?.plate_no || row.vehicle?.driver_name || '未知'
+    const isArrived = !!row.is_arrived
+    const timeStr = row.created_at ? formatDateTime(row.created_at) : '-'
+    const marker = new AMap.Marker({
+      position: [lng, lat],
+      title: `${label}${isArrived ? ' (已到达)' : ''}`,
+      map: mapInstance,
+    })
+    const info = new AMap.InfoWindow({
+      content: `<div class="amap-info-content"><strong>${label}</strong><br/>已到达: ${isArrived ? '是' : '否'}<br/>上报: ${timeStr}</div>`,
+    })
+    infoWindows.push(info)
+    marker.on('click', () => {
+      infoWindows.forEach((w) => w.close())
+      info.open(mapInstance, marker.getPosition())
+      mapInstance.setCenter(marker.getPosition())
+      mapInstance.setZoom(Math.max(mapInstance.getZoom(), 14))
+    })
+    markers.push(marker)
+    bounds.push([lng, lat])
+  })
+  if (bounds.length) {
+    mapInstance.setFitView(bounds, { padding: 50 })
+  }
+}
+
+function onTableCurrentChange(row: any) {
+  if (!row || !mapInstance) return
+  const arr = locationList.value
+  const idx = arr.findIndex(
+    (r) =>
+      Number(r.lat) === Number(row.lat) &&
+      Number(r.lng) === Number(row.lng) &&
+      (r.vehicle?.plate_no || r.vehicle?.driver_name) === (row.vehicle?.plate_no || row.vehicle?.driver_name)
+  )
+  if (idx >= 0 && markers[idx] && infoWindows[idx]) {
+    infoWindows.forEach((w) => w.close())
+    mapInstance.setCenter(markers[idx].getPosition())
+    mapInstance.setZoom(Math.max(mapInstance.getZoom(), 15))
+    infoWindows[idx].open(mapInstance, markers[idx].getPosition())
+  }
+}
+
 async function load() {
   loading.value = true
   try {
     const res = await getLatestLocations()
     locations.value = res.data ?? []
     page.value = 1
+    await nextTick()
+    updateMapMarkers()
   } catch {
     locations.value = []
   } finally {
@@ -71,10 +171,15 @@ function onSizeChange() {
 }
 
 function onPageChange() {
-  // client-side pagination, nothing else to do
+  // client-side pagination
 }
 
-onMounted(load)
+watch(locations, () => updateMapMarkers(), { deep: true })
+
+onMounted(async () => {
+  await initMap()
+  await load()
+})
 </script>
 
 <style scoped>
@@ -110,5 +215,34 @@ onMounted(load)
   display: flex;
   justify-content: flex-end;
   margin-top: 12px;
+}
+
+.map-section {
+  margin-bottom: 16px;
+}
+
+.map-container {
+  width: 100%;
+  height: 360px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #f3f4f6;
+}
+
+.tip-warn {
+  color: #f59e0b;
+  background: #fffbeb;
+  padding: 12px 16px;
+  border-radius: 8px;
+  font-size: 13px;
+  margin-bottom: 16px;
+}
+</style>
+<style>
+.amap-info-content {
+  padding: 8px 12px;
+  font-size: 13px;
+  line-height: 1.5;
+  min-width: 180px;
 }
 </style>

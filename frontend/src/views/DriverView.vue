@@ -28,9 +28,9 @@
       <el-empty v-if="!loading && !orders.length" description="暂无分配订单" />
     </el-card>
 
-    <el-card class="card" style="margin-top: 20px">
+    <el-card class="card card-report">
       <h3>上报位置</h3>
-      <el-form :inline="true">
+      <el-form :inline="true" class="report-form">
         <el-form-item label="纬度">
           <el-input-number v-model="loc.lat" :precision="6" :step="0.01" />
         </el-form-item>
@@ -44,15 +44,22 @@
           <el-button type="primary" @click="report">上报</el-button>
         </el-form-item>
       </el-form>
+      <div v-if="driverMapReady" class="driver-map-wrap">
+        <div ref="driverMapRef" class="driver-map"></div>
+        <p class="map-tip">点击地图可选取上报坐标</p>
+        <el-button size="small" @click="useMyLocation">定位到当前位置</el-button>
+      </div>
     </el-card>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted, watch } from 'vue'
 import { getMyOrdersPaged } from '../api/orders'
 import { reportLocation } from '../api/locations'
 import { ElMessage } from 'element-plus'
+import { loadAmapScript } from '../utils/amap'
+import { AMAP_KEY } from '../config/amap'
 
 const statusMap: Record<string, string> = {
   pending: '待分配',
@@ -67,6 +74,10 @@ const loc = reactive({ lat: 39.9, lng: 116.4, isArrived: false })
 const page = ref(1)
 const pageSize = ref(15)
 const total = ref(0)
+const driverMapRef = ref<HTMLDivElement | null>(null)
+const driverMapReady = ref(false)
+let driverMapInstance: any = null
+let driverMarker: any = null
 
 async function load() {
   loading.value = true
@@ -105,7 +116,55 @@ async function report() {
   }
 }
 
-onMounted(load)
+async function initDriverMap() {
+  if (!driverMapRef.value || !AMAP_KEY || AMAP_KEY === 'YOUR_AMAP_KEY') return
+  try {
+    const AMap = await loadAmapScript()
+    driverMapInstance = new AMap.Map(driverMapRef.value, {
+      zoom: 12,
+      center: [loc.lng, loc.lat],
+      viewMode: '2D',
+    })
+    driverMarker = new AMap.Marker({ position: [loc.lng, loc.lat], map: driverMapInstance })
+    driverMapInstance.on('click', (e: any) => {
+      const lng = e.lnglat.getLng()
+      const lat = e.lnglat.getLat()
+      loc.lng = Math.round(lng * 1e6) / 1e6
+      loc.lat = Math.round(lat * 1e6) / 1e6
+      driverMarker.setPosition([lng, lat])
+    })
+    driverMapReady.value = true
+  } catch {
+    driverMapReady.value = false
+  }
+}
+
+watch(() => [loc.lat, loc.lng], () => {
+  if (driverMarker && driverMapInstance) {
+    driverMarker.setPosition([loc.lng, loc.lat])
+    driverMapInstance.setCenter([loc.lng, loc.lat])
+  }
+}, { deep: true })
+
+function useMyLocation() {
+  if (!navigator.geolocation) {
+    ElMessage.warning('当前浏览器不支持定位')
+    return
+  }
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      loc.lat = Math.round(pos.coords.latitude * 1e6) / 1e6
+      loc.lng = Math.round(pos.coords.longitude * 1e6) / 1e6
+      ElMessage.success('已填入当前坐标')
+    },
+    () => ElMessage.error('定位失败，请检查权限或网络')
+  )
+}
+
+onMounted(async () => {
+  load()
+  await initDriverMap()
+})
 </script>
 
 <style scoped>
@@ -134,5 +193,35 @@ onMounted(load)
   display: flex;
   justify-content: flex-end;
   margin-top: 12px;
+}
+
+.card-report h3 {
+  margin-bottom: 12px;
+}
+
+.report-form {
+  margin-bottom: 12px;
+}
+
+.driver-map-wrap {
+  margin-top: 12px;
+}
+
+.driver-map {
+  width: 100%;
+  height: 280px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #f3f4f6;
+}
+
+.map-tip {
+  font-size: 12px;
+  color: #6b7280;
+  margin: 8px 0;
+}
+
+.card-report {
+  margin-top: 20px;
 }
 </style>
