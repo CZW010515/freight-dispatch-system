@@ -164,6 +164,10 @@ async function planRoute() {
   }
 }
 
+const ROUTE_START_ICON_URL = '/images/route-start.png'
+const ROUTE_END_ICON_URL = '/images/route-end.png'
+const ICON_SIZE = 48
+
 function showRouteOnMap(waypoints: Array<{ lat: number; lng: number }>) {
   if (!mapInstance || !waypoints?.length) return
   const AMap = (window as any).AMap
@@ -195,18 +199,25 @@ function showRouteOnMap(waypoints: Array<{ lat: number; lng: number }>) {
   })
   mapInstance.add(routeOverlay)
 
+  // anchor 决定图标上哪一点对准经纬度；offset 不再叠加，避免偏移
   startMarker = new AMap.Marker({
     position: start,
-    content: '<div class="route-marker route-marker-start"><span>起</span></div>',
-    offset: new AMap.Pixel(-18, -18),
+    icon: new AMap.Icon({
+      size: new AMap.Size(ICON_SIZE, ICON_SIZE),
+      image: ROUTE_START_ICON_URL,
+      imageSize: new AMap.Size(ICON_SIZE, ICON_SIZE),
+    }),
     anchor: 'center',
   })
   mapInstance.add(startMarker)
 
   endMarker = new AMap.Marker({
     position: end,
-    content: '<div class="route-marker route-marker-end"><span>终</span></div>',
-    offset: new AMap.Pixel(-14, -36),
+    icon: new AMap.Icon({
+      size: new AMap.Size(ICON_SIZE, ICON_SIZE),
+      image: ROUTE_END_ICON_URL,
+      imageSize: new AMap.Size(ICON_SIZE, ICON_SIZE),
+    }),
     anchor: 'bottom-center',
   })
   mapInstance.add(endMarker)
@@ -388,41 +399,5 @@ async function viewRouteOnMap(row: any) {
   color: #475569;
   font-weight: 600;
   font-size: 13px;
-}
-</style>
-<style>
-.route-marker {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 12px;
-  font-weight: 700;
-  color: #fff;
-  white-space: nowrap;
-  user-select: none;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
-}
-.route-marker span {
-  position: relative;
-  z-index: 1;
-}
-.route-marker-start {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
-  border: 3px solid #fff;
-}
-.route-marker-end {
-  width: 28px;
-  height: 36px;
-  padding-top: 4px;
-  border-radius: 50% 50% 50% 0;
-  transform: rotate(-45deg);
-  background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
-  border: 2px solid #fff;
-}
-.route-marker-end span {
-  transform: rotate(45deg);
 }
 </style>

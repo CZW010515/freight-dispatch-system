@@ -1,4 +1,5 @@
 """初始化测试数据：区域、管理员、调度员、司机、车辆、订单、分配、位置"""
+import re
 import random
 from django.core.management.base import BaseCommand
 from accounts.models import User, Region, Dispatcher, Driver
@@ -66,11 +67,46 @@ class Command(BaseCommand):
                 self.stdout.write(f'Created {uname} / {pwd} ({region_code or "ALL"})')
             dispatchers.append(disp)
 
-        # 司机与车辆（每区 6 个司机）
+        # 从根上统一司机账号：将旧格式（driver1、driver2）按区域迁移为 区域代码_driver序号（如 ec_driver1、nc_driver2）
+        new_format_re = re.compile(r'^[a-z]{2}_driver(\d+)$')
+        for region_code, region in regions.items():
+            prefix = region_code.lower()
+            drivers_in_region = list(Driver.objects.filter(region=region).select_related('user'))
+            used_indices = set()
+            old_format_drivers = []
+            for d in drivers_in_region:
+                uname = d.user.username
+                m = new_format_re.match(uname)
+                if m and uname.startswith(prefix + '_'):
+                    used_indices.add(int(m.group(1)))
+                else:
+                    old_format_drivers.append(d)
+            old_format_drivers.sort(key=lambda x: x.user_id)
+            next_idx = 1
+            for d in old_format_drivers:
+                while next_idx in used_indices:
+                    next_idx += 1
+                new_uname = f'{prefix}_driver{next_idx}'
+                while User.objects.filter(username=new_uname).exclude(id=d.user_id).exists():
+                    used_indices.add(next_idx)
+                    next_idx += 1
+                    new_uname = f'{prefix}_driver{next_idx}'
+                used_indices.add(next_idx)
+                next_idx += 1
+                if d.user.username != new_uname:
+                    old_uname = d.user.username
+                    d.user.username = new_uname
+                    d.user.email = f'{new_uname}@test.com'
+                    d.user.save(update_fields=['username', 'email'])
+                    self.stdout.write(f'Driver username: {old_uname} -> {new_uname}')
+
+        # 司机与车辆（每区 6 个司机），车牌号格式：省份简称+字母+5位数字（类真实车牌）
+        region_plate_prefix = {'EC': '沪A', 'SC': '粤B', 'NC': '京C', 'SW': '川D', 'NW': '陕E'}
         driver_password = 'driver123'
         region_codes = list(regions.keys())
         vehicles = []
         for region_code in region_codes:
+            prefix = region_plate_prefix.get(region_code, f'{region_code}')
             for idx in range(1, 7):
                 uname = f'{region_code.lower()}_driver{idx}'
                 user, created = User.objects.get_or_create(
@@ -82,12 +118,20 @@ class Command(BaseCommand):
                     user.save()
                 driver, d_created = Driver.objects.get_or_create(
                     user=user,
-                    defaults={'license_no': f'{region_code}{idx:04d}', 'region': regions[region_code]}
+                    defaults={'license_no': f'{prefix}{idx:05d}', 'region': regions[region_code]}
                 )
-                vehicle, v_created = Vehicle.objects.get_or_create(
-                    plate_no=f'{region_code}{idx:05d}',
-                    defaults={'driver': driver, 'is_available': True}
-                )
+                plate_no = f'{prefix}{idx:05d}'
+                vehicle = Vehicle.objects.filter(driver=driver).first()
+                if vehicle:
+                    if vehicle.plate_no != plate_no:
+                        vehicle.plate_no = plate_no
+                        vehicle.save(update_fields=['plate_no'])
+                    v_created = False
+                else:
+                    vehicle, v_created = Vehicle.objects.get_or_create(
+                        plate_no=plate_no,
+                        defaults={'driver': driver, 'is_available': True}
+                    )
                 # 少量车辆设为不可用
                 if v_created and random.random() < 0.15:
                     vehicle.is_available = False
