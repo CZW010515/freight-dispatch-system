@@ -28,6 +28,14 @@ class AssignOrderView(APIView):
         perm = OrderRegionPermission()
         if not perm.has_object_permission(request, self, order):
             return Response({'detail': '无权限操作该区域订单'}, status=status.HTTP_403_FORBIDDEN)
+        # 防指令劫持：车辆必须属于该订单区域（避免篡改 vehicle_id 指定外区车辆/司机）
+        try:
+            vehicle_region_id = getattr(getattr(vehicle, "driver", None), "region_id", None)
+            order_region_id = getattr(order, "region_id", None)
+            if order_region_id and vehicle_region_id != order_region_id:
+                return Response({'detail': '车辆区域与订单区域不一致'}, status=status.HTTP_400_BAD_REQUEST)
+        except Exception:
+            return Response({'detail': '车辆区域校验失败'}, status=status.HTTP_400_BAD_REQUEST)
         if order.status != 'pending':
             return Response({'detail': '订单状态不允许分配'}, status=status.HTTP_400_BAD_REQUEST)
         if not vehicle.is_available:

@@ -36,6 +36,16 @@
     <el-card class="card card-report">
       <h3>上报位置</h3>
       <el-form :inline="true" class="report-form">
+        <el-form-item label="订单">
+          <el-select v-model="reportOrderId" placeholder="选择订单" filterable class="w-order">
+            <el-option
+              v-for="o in orders"
+              :key="(o as any).id"
+              :label="`${(o as any).order_no} ${(o as any).origin}→${(o as any).destination}`"
+              :value="(o as any).id"
+            />
+          </el-select>
+        </el-form-item>
         <el-form-item label="纬度">
           <el-input-number v-model="loc.lat" :precision="6" :step="0.01" />
         </el-form-item>
@@ -77,6 +87,7 @@ const statusMap: Record<string, string> = {
 
 const orders = ref<unknown[]>([])
 const myVehicle = ref<any | null>(null)
+const reportOrderId = ref<number | null>(null)
 const loading = ref(false)
 const loc = reactive({ lat: 39.9, lng: 116.4, isArrived: false })
 const page = ref(1)
@@ -97,9 +108,11 @@ async function load() {
     if (Array.isArray(results)) {
       orders.value = results
       total.value = Number((res.data as any)?.count ?? results.length)
+      if (!reportOrderId.value && results.length) reportOrderId.value = results[0].id
     } else if (Array.isArray((res.data as any))) {
       orders.value = res.data as any
       total.value = (res.data as any).length
+      if (!reportOrderId.value && (res.data as any).length) reportOrderId.value = (res.data as any)[0].id
     } else {
       orders.value = []
       total.value = 0
@@ -130,7 +143,7 @@ function onSizeChange() {
 
 async function report() {
   try {
-    await reportLocation(loc.lat, loc.lng, undefined, loc.isArrived)
+    await reportLocation(loc.lat, loc.lng, undefined, loc.isArrived, reportOrderId.value || undefined)
     ElMessage.success('上报成功')
   } catch (e: unknown) {
     ElMessage.error((e as { response?: { data?: { detail?: string } } })?.response?.data?.detail || '上报失败')
@@ -239,6 +252,10 @@ onMounted(async () => {
 
 .driver-meta-sub {
   color: #9ca3af;
+}
+
+.w-order {
+  width: 360px;
 }
 
 .pager {

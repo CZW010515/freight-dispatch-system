@@ -12,6 +12,8 @@ class LocationLogSerializer(serializers.ModelSerializer):
 
 
 class LocationReportSerializer(serializers.ModelSerializer):
+    order_id = serializers.IntegerField(required=False, allow_null=True)
+
     class Meta:
         model = LocationLog
-        fields = ['lat', 'lng', 'speed', 'is_arrived']
+        fields = ['lat', 'lng', 'speed', 'is_arrived', 'order_id']
