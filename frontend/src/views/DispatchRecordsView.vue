@@ -6,16 +6,18 @@
     </div>
     <el-card class="card">
       <el-table :data="records" v-loading="loading" border style="width: 100%">
-        <el-table-column label="订单号" width="140">
+        <el-table-column label="订单号" width="300">
           <template #default="{ row }">{{ row.order?.order_no }}</template>
         </el-table-column>
-        <el-table-column label="车辆">
+        <el-table-column label="车辆" width="300">
           <template #default="{ row }">{{ row.vehicle?.plate_no }}</template>
         </el-table-column>
-        <el-table-column prop="action" label="操作" width="100" />
+        <el-table-column prop="action" label="操作" width="300" />
         <el-table-column prop="detail" label="详情" />
-        <el-table-column prop="created_at" label="时间" width="190">
-          <template #default="{ row }">{{ formatDateTime(row.created_at) }}</template>
+        <el-table-column prop="created_at" label="时间">
+          <template #default="{ row }">{{
+            formatDateTime(row.created_at)
+          }}</template>
         </el-table-column>
       </el-table>
 
@@ -35,45 +37,48 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
-import { getDispatchRecords } from '../api/dispatch'
-import { formatDateTime } from '../utils/datetime'
+import { ref, onMounted } from "vue";
+import { getDispatchRecords } from "../api/dispatch";
+import { formatDateTime } from "../utils/datetime";
 
-const records = ref<unknown[]>([])
-const loading = ref(false)
-const page = ref(1)
-const pageSize = ref(15)
-const total = ref(0)
+const records = ref<unknown[]>([]);
+const loading = ref(false);
+const page = ref(1);
+const pageSize = ref(15);
+const total = ref(0);
 
 async function load() {
-  loading.value = true
+  loading.value = true;
   try {
-    const res = await getDispatchRecords({ page: page.value, page_size: pageSize.value })
-    const results = res.data?.results
+    const res = await getDispatchRecords({
+      page: page.value,
+      page_size: pageSize.value,
+    });
+    const results = res.data?.results;
     if (Array.isArray(results)) {
-      records.value = results
-      total.value = Number(res.data?.count ?? results.length)
+      records.value = results;
+      total.value = Number(res.data?.count ?? results.length);
     } else if (Array.isArray(res.data)) {
-      records.value = res.data
-      total.value = res.data.length
+      records.value = res.data;
+      total.value = res.data.length;
     } else {
-      records.value = []
-      total.value = 0
+      records.value = [];
+      total.value = 0;
     }
   } catch {
-    records.value = []
-    total.value = 0
+    records.value = [];
+    total.value = 0;
   } finally {
-    loading.value = false
+    loading.value = false;
   }
 }
 
 function onSizeChange() {
-  page.value = 1
-  load()
+  page.value = 1;
+  load();
 }
 
-onMounted(load)
+onMounted(load);
 </script>
 
 <style scoped>
