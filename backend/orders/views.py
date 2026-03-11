@@ -1,4 +1,5 @@
 import uuid
+from django.db.models import Prefetch
 from rest_framework import generics, filters
 from rest_framework.permissions import IsAuthenticated
 from django_filters import rest_framework as django_filters
@@ -30,7 +31,9 @@ class OrderListView(generics.ListCreateAPIView):
         return OrderListSerializer if self.request.method == 'GET' else OrderSerializer
 
     def get_queryset(self):
-        qs = Order.objects.select_related('region').all()
+        qs = Order.objects.select_related('region').prefetch_related(
+            Prefetch('assignments', queryset=OrderAssignment.objects.filter(status='active').select_related('vehicle__driver__user'))
+        )
         if self.request.user.role == 'driver':
             return qs.filter(assignments__vehicle__driver__user=self.request.user).distinct()
         if self.request.user.role == 'dispatcher' and hasattr(self.request.user, 'dispatcher_profile'):
@@ -41,7 +44,13 @@ class OrderListView(generics.ListCreateAPIView):
 
     def perform_create(self, serializer):
         order_no = f'FD{uuid.uuid4().hex[:12].upper()}'
-        serializer.save(order_no=order_no)
+        save_kw = {'order_no': order_no}
+        # 区域调度员新建订单时默认归属本区域
+        if self.request.user.role == 'dispatcher' and hasattr(self.request.user, 'dispatcher_profile'):
+            r = getattr(self.request.user.dispatcher_profile, 'region', None)
+            if r is not None:
+                save_kw['region'] = r
+        serializer.save(**save_kw)
 
 
 class OrderDetailView(generics.RetrieveUpdateAPIView):
@@ -60,7 +69,15 @@ class DriverOrderListView(generics.ListAPIView):
         driver = Driver.objects.filter(user=self.request.user).first()
         if not driver:
             return Order.objects.none()
-        return Order.objects.filter(
-            assignments__vehicle__driver=driver,
-            assignments__status='active'
-        ).select_related('region').distinct().order_by('-created_at')
+        return (
+            Order.objects.filter(
+                assignments__vehicle__driver=driver,
+                assignments__status='active'
+            )
+            .select_related('region')
+            .prefetch_related(
+                Prefetch('assignments', queryset=OrderAssignment.objects.filter(status='active').select_related('vehicle__driver__user'))
+            )
+            .distinct()
+            .order_by('-created_at')
+        )

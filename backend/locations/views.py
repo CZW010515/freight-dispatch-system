@@ -188,25 +188,33 @@ class LocationLatestView(APIView):
 
 
 class LocationHistoryView(generics.ListAPIView):
-    """某车辆的位置历史"""
+    """某车辆的位置历史（调度员仅限本区域车辆）"""
     permission_classes = [IsAuthenticated, IsDispatcherOrAdmin]
     serializer_class = LocationLogSerializer
 
     def get_queryset(self):
         vid = self.kwargs.get('vehicle_id')
-        return LocationLog.objects.filter(vehicle_id=vid).select_related('vehicle').order_by('-created_at')[:100]
+        qs = LocationLog.objects.filter(vehicle_id=vid).select_related('vehicle__driver').order_by('-created_at')[:100]
+        user = self.request.user
+        if getattr(user, 'role', None) == 'dispatcher' and hasattr(user, 'dispatcher_profile'):
+            rid = getattr(user.dispatcher_profile, 'region_id', None)
+            if rid:
+                qs = qs.filter(vehicle__driver__region_id=rid)
+        return qs
 
 
 class LocationRecentView(generics.ListAPIView):
-    """最近位置轨迹（用于异常检测可视化）"""
+    """最近位置轨迹（调度员仅限本区域）"""
     permission_classes = [IsAuthenticated, IsDispatcherOrAdmin]
     serializer_class = LocationLogSerializer
 
     def get_queryset(self):
         limit = int(self.request.query_params.get('limit', 500))
         limit = max(50, min(limit, 2000))
-        return (
-            LocationLog.objects.select_related('vehicle__driver__user')
-            .all()
-            .order_by('-created_at')[:limit]
-        )
+        qs = LocationLog.objects.select_related('vehicle__driver__user').order_by('-created_at')
+        user = self.request.user
+        if getattr(user, 'role', None) == 'dispatcher' and hasattr(user, 'dispatcher_profile'):
+            rid = getattr(user.dispatcher_profile, 'region_id', None)
+            if rid:
+                qs = qs.filter(vehicle__driver__region_id=rid)
+        return qs[:limit]

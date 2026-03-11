@@ -23,6 +23,12 @@ class SecuritySummaryView(APIView):
 
         qs_24h = SecurityEvent.objects.filter(created_at__gte=since_24h)
         qs_7d = SecurityEvent.objects.filter(created_at__gte=since_7d)
+        # 区域调度员只看本区域相关事件（region_id 为空的记录管理员可见，调度员也可见本区）
+        if getattr(request.user, "role", None) == "dispatcher" and hasattr(request.user, "dispatcher_profile"):
+            rid = getattr(request.user.dispatcher_profile, "region_id", None)
+            if rid:
+                qs_24h = qs_24h.filter(region_id=rid)
+                qs_7d = qs_7d.filter(region_id=rid)
 
         total_24h = qs_24h.count()
         forbidden_24h = qs_24h.filter(status_code=403).count()
@@ -59,6 +65,11 @@ class SecurityRecentEventsView(APIView):
     def get(self, request):
         limit = int(request.query_params.get("limit", 50))
         limit = max(1, min(limit, 200))
-        qs = SecurityEvent.objects.select_related("user").all()[:limit]
+        qs = SecurityEvent.objects.select_related("user").all()
+        if getattr(request.user, "role", None) == "dispatcher" and hasattr(request.user, "dispatcher_profile"):
+            rid = getattr(request.user.dispatcher_profile, "region_id", None)
+            if rid:
+                qs = qs.filter(region_id=rid)
+        qs = qs[:limit]
         return Response(SecurityEventSerializer(qs, many=True).data)
 

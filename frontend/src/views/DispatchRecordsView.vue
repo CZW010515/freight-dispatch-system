@@ -12,8 +12,8 @@
         <el-table-column label="车辆" width="300">
           <template #default="{ row }">{{ row.vehicle?.plate_no }}</template>
         </el-table-column>
-        <el-table-column prop="action" label="操作" width="300" />
-        <el-table-column prop="detail" label="详情" />
+        <el-table-column prop="action" label="操作" width="120" />
+        <el-table-column prop="detail" label="详情" min-width="260" show-overflow-tooltip />
         <el-table-column prop="created_at" label="时间">
           <template #default="{ row }">{{
             formatDateTime(row.created_at)

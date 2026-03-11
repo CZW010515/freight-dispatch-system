@@ -31,6 +31,7 @@
         </el-table-column>
         <el-table-column prop="priority" label="优先级" width="80" />
         <el-table-column prop="region_name" label="区域" width="100" />
+        <el-table-column prop="assigned_vehicle" label="分配车辆/司机" min-width="160" show-overflow-tooltip />
         <el-table-column label="操作" width="200">
           <template #default="{ row }">
             <el-button link type="primary" @click="$router.push(`/orders/${row.id}`)">详情</el-button>

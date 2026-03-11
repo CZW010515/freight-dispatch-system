@@ -100,6 +100,15 @@ class RouteDetailView(generics.RetrieveAPIView):
     serializer_class = RouteSerializer
     queryset = Route.objects.select_related('order').all()
 
+    def get_queryset(self):
+        qs = super().get_queryset()
+        user = self.request.user
+        if getattr(user, 'role', None) == 'dispatcher' and hasattr(user, 'dispatcher_profile'):
+            rid = getattr(user.dispatcher_profile, 'region_id', None)
+            if rid:
+                qs = qs.filter(order__region_id=rid)
+        return qs
+
 
 class DispatchRecordListView(generics.ListAPIView):
     permission_classes = [IsAuthenticated, IsDispatcherOrAdmin]

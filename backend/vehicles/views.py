@@ -27,6 +27,15 @@ class VehicleDetailView(generics.RetrieveAPIView):
     serializer_class = VehicleSerializer
     queryset = Vehicle.objects.select_related('driver__user').all()
 
+    def get_queryset(self):
+        qs = super().get_queryset()
+        user = self.request.user
+        if getattr(user, 'role', None) == 'dispatcher' and hasattr(user, 'dispatcher_profile'):
+            rid = getattr(user.dispatcher_profile, 'region_id', None)
+            if rid:
+                qs = qs.filter(driver__region_id=rid)
+        return qs
+
 
 class DriverVehicleListView(generics.ListAPIView):
     """司机：自己的车辆"""

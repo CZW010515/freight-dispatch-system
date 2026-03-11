@@ -19,10 +19,23 @@ class OrderSerializer(serializers.ModelSerializer):
 
 class OrderListSerializer(serializers.ModelSerializer):
     region_name = serializers.CharField(source='region.name', read_only=True)
+    assigned_vehicle = serializers.SerializerMethodField()
 
     class Meta:
         model = Order
-        fields = ['id', 'order_no', 'origin', 'destination', 'status', 'priority', 'region_name', 'created_at']
+        fields = ['id', 'order_no', 'origin', 'destination', 'status', 'priority', 'region_name', 'assigned_vehicle', 'created_at']
+
+    def get_assigned_vehicle(self, obj):
+        # 使用 prefetch 的 active 分配（列表接口已 prefetch）
+        a = next((x for x in obj.assignments.all() if x.status == 'active'), None)
+        if not a or not getattr(a, 'vehicle', None):
+            return ''
+        plate = getattr(a.vehicle, 'plate_no', '')
+        driver = getattr(a.vehicle, 'driver', None)
+        if driver and getattr(driver, 'user', None):
+            name = getattr(driver.user, 'username', '')
+            return f'{plate} - {name}' if name else plate
+        return plate
 
 
 class OrderAssignmentSerializer(serializers.ModelSerializer):
