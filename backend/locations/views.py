@@ -46,6 +46,29 @@ class LocationReportView(APIView):
 
         order: Order = assignment.order
 
+        def audit(event_type: str, detail: str, status_code: int = 200):
+            """写入安全审计明细（不影响主流程）"""
+            try:
+                from security.models import SecurityEvent
+
+                user = getattr(request, "user", None)
+                role = getattr(user, "role", "") if getattr(user, "is_authenticated", False) else ""
+                region_id = getattr(driver, "region_id", None)
+                ip = request.META.get("HTTP_X_FORWARDED_FOR") or request.META.get("REMOTE_ADDR") or ""
+                SecurityEvent.objects.create(
+                    event_type=event_type,
+                    user=user,
+                    role=role,
+                    region_id=region_id,
+                    method=getattr(request, "method", ""),
+                    path=(getattr(request, "path", "") or "")[:255],
+                    status_code=status_code,
+                    detail=(detail or "")[:500],
+                    ip=ip[:64],
+                )
+            except Exception:
+                return
+
         # 异常检测：跳点/超速（基于上一条位置）
         try:
             prev = LocationLog.objects.filter(vehicle=vehicle).order_by('-created_at').first()
@@ -70,6 +93,10 @@ class LocationReportView(APIView):
                 if speed_kmh_calc > 160:
                     # 记录异常：不阻断上报，但强制不允许“到达”
                     data['is_arrived'] = False
+                    audit(
+                        "location_anomaly",
+                        f"超速/跳点疑似异常：calc_speed={speed_kmh_calc:.1f}km/h, dist={dist_km:.2f}km, dt={dt_sec:.0f}s, vehicle={getattr(vehicle,'plate_no','')}",
+                    )
         except Exception:
             pass
 
@@ -81,6 +108,10 @@ class LocationReportView(APIView):
                 waypoints = getattr(route, 'waypoints', None) if route else None
                 if not (isinstance(waypoints, list) and len(waypoints) >= 2):
                     data['is_arrived'] = False
+                    audit(
+                        "arrival_tamper",
+                        f"尝试到达但订单无有效路线：order_id={order.id}, vehicle={getattr(vehicle,'plate_no','')}",
+                    )
                 else:
                     end = waypoints[-1]
                     end_lat = float(end.get('lat'))
@@ -97,8 +128,16 @@ class LocationReportView(APIView):
                     dist_to_end = haversine_km(float(data.get('lat')), float(data.get('lng')), end_lat, end_lng)
                     if dist_to_end > 1.0:  # 1km 阈值
                         data['is_arrived'] = False
+                        audit(
+                            "arrival_tamper",
+                            f"尝试伪造到达：dist_to_end={dist_to_end:.2f}km (>1km), order_id={order.id}, vehicle={getattr(vehicle,'plate_no','')}",
+                        )
             except Exception:
                 data['is_arrived'] = False
+                audit(
+                    "arrival_tamper",
+                    f"尝试到达但校验异常：order_id={order.id}, vehicle={getattr(vehicle,'plate_no','')}",
+                )
 
         log = LocationLog.objects.create(vehicle=vehicle, **data)
 

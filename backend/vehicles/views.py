@@ -11,6 +11,16 @@ class VehicleListView(generics.ListAPIView):
     serializer_class = VehicleListSerializer
     queryset = Vehicle.objects.filter(is_available=True).select_related('driver__user')
 
+    def get_queryset(self):
+        qs = super().get_queryset()
+        user = self.request.user
+        # 区域调度员：只能看到自己区域的车辆/司机
+        if getattr(user, "role", None) == "dispatcher" and hasattr(user, "dispatcher_profile"):
+            region_id = getattr(user.dispatcher_profile, "region_id", None)
+            if region_id:
+                qs = qs.filter(driver__region_id=region_id)
+        return qs
+
 
 class VehicleDetailView(generics.RetrieveAPIView):
     permission_classes = [IsAuthenticated, IsDispatcherOrAdmin]

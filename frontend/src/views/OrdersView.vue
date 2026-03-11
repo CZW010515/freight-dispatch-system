@@ -31,7 +31,7 @@
         </el-table-column>
         <el-table-column prop="priority" label="优先级" width="80" />
         <el-table-column prop="region_name" label="区域" width="100" />
-        <el-table-column label="操作" width="180">
+        <el-table-column label="操作" width="200">
           <template #default="{ row }">
             <el-button link type="primary" @click="$router.push(`/orders/${row.id}`)">详情</el-button>
             <el-button v-if="row.status === 'pending'" link type="primary" @click="openAssign(row)">分配</el-button>

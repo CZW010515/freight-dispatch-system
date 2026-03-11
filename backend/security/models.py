@@ -8,6 +8,8 @@ class SecurityEvent(models.Model):
     EVENT_CHOICES = (
         ("auth_failed", "认证失败"),
         ("forbidden", "越权/禁止访问"),
+        ("location_anomaly", "位置异常(跳点/超速)"),
+        ("arrival_tamper", "疑似伪造到达"),
     )
 
     event_type = models.CharField("事件类型", max_length=30, choices=EVENT_CHOICES)

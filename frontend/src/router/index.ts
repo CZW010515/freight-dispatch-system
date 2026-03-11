@@ -17,6 +17,7 @@ const router = createRouter({
         { path: 'routes', name: 'Routes', component: () => import('../views/RoutesView.vue'), meta: { roles: ['admin', 'dispatcher'] } },
         { path: 'location', name: 'Location', component: () => import('../views/LocationView.vue'), meta: { roles: ['admin', 'dispatcher'] } },
         { path: 'dispatch-records', name: 'DispatchRecords', component: () => import('../views/DispatchRecordsView.vue'), meta: { roles: ['admin', 'dispatcher'] } },
+        { path: 'security-events', name: 'SecurityEvents', component: () => import('../views/SecurityEventsView.vue'), meta: { roles: ['admin', 'dispatcher'] } },
         { path: 'driver', name: 'Driver', component: () => import('../views/DriverView.vue'), meta: { roles: ['driver'] } },
       ],
     },

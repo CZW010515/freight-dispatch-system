@@ -59,8 +59,12 @@
               <span>实时位置</span>
             </el-menu-item>
             <el-menu-item index="/dispatch-records">
-              <el-icon><List /></el-icon>
+              <el-icon><Memo /></el-icon>
               <span>调度记录</span>
+            </el-menu-item>
+            <el-menu-item index="/security-events">
+              <el-icon><Collection /></el-icon>
+              <span>安全审计</span>
             </el-menu-item>
           </template>
           <template v-if="auth.isDriver">
@@ -91,7 +95,8 @@ import {
   Document,
   MapLocation,
   Location,
-  List,
+  Memo,
+  Collection,
   Van,
   Fold,
   Expand,
