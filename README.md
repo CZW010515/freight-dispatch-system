@@ -50,15 +50,22 @@ pnpm dev
 
 浏览器访问 http://localhost:5179
 
-### 3. 测试账号
+### 3. 测试账号（执行 `python manage.py init_data` 后）
 
-| 用户名 | 密码 | 角色 |
-|--------|------|------|
-| admin | admin123 | 管理员 |
-| dispatcher1 | disp123 | 调度员（华东区） |
-| driver1 | driver123 | 司机 |
-| driver2 | driver123 | 司机 |
-| driver3 | driver123 | 司机 |
+| 用户名 | 密码 | 角色/说明 |
+|--------|------|-----------|
+| admin | admin123 | 管理员（全局、可进 Django 管理后台） |
+| dispatcher1 | disp123 | 调度员（华东区 EC） |
+| dispatcher2 | disp123 | 调度员（华南区 SC） |
+| dispatcher3 | disp123 | 调度员（华北区 NC） |
+| dispatcher4 | disp123 | 调度员（西南区 SW） |
+| dispatcher5 | disp123 | 调度员（西北区 NW） |
+| dispatcher_all | disp123 | 调度员（全区域，可查看全部区域数据） |
+| ec_driver1 ~ ec_driver6 | driver123 | 司机账号（华东区，已关联车辆） |
+| sc_driver1 ~ sc_driver6 | driver123 | 司机账号（华南区，已关联车辆） |
+| nc_driver1 ~ nc_driver6 | driver123 | 司机账号（华北区，已关联车辆） |
+| sw_driver1 ~ sw_driver6 | driver123 | 司机账号（西南区，已关联车辆） |
+| nw_driver1 ~ nw_driver6 | driver123 | 司机账号（西北区，已关联车辆） |
 
 ## 使用 MySQL
 

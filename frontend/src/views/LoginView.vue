@@ -57,10 +57,6 @@
             />
           </el-form-item>
 
-          <div class="row">
-            <el-checkbox v-model="remember">记住账号</el-checkbox>
-          </div>
-
           <el-button class="login-btn" type="primary" size="large" :loading="loading" @click="onSubmit">
             登录
           </el-button>
@@ -85,7 +81,6 @@ const form = reactive<{ role: 'admin' | 'dispatcher' | 'driver'; username: strin
   password: '',
 })
 const loading = ref(false)
-const remember = ref<boolean>(localStorage.getItem('remember_username') === '1')
 const rules = {
   role: [{ required: true, message: '请选择角色' }],
   username: [{ required: true, message: '请输入用户名' }],
@@ -93,8 +88,7 @@ const rules = {
 }
 
 onMounted(() => {
-  const saved = localStorage.getItem('saved_username')
-  if (saved) form.username = saved
+  // 登录页简化：不再提供“记住账号”，每次手动输入用户名
 })
 
 async function onSubmit() {
@@ -102,13 +96,6 @@ async function onSubmit() {
   loading.value = true
   try {
     await auth.login(form.username, form.password)
-    if (remember.value) {
-      localStorage.setItem('remember_username', '1')
-      localStorage.setItem('saved_username', form.username)
-    } else {
-      localStorage.setItem('remember_username', '0')
-      localStorage.removeItem('saved_username')
-    }
     ElMessage.success('登录成功')
     router.push('/')
   } catch (e: unknown) {
