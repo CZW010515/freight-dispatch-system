@@ -17,12 +17,12 @@ class Command(BaseCommand):
         random.seed(20260309)
 
         # 区域
+        # 区域（按毕设演示：仅保留 4 个区域）
         regions_data = [
             {'name': '华东区', 'code': 'EC'},
             {'name': '华南区', 'code': 'SC'},
             {'name': '华北区', 'code': 'NC'},
             {'name': '西南区', 'code': 'SW'},
-            {'name': '西北区', 'code': 'NW'},
         ]
         regions = {}
         for r in regions_data:
@@ -51,7 +51,6 @@ class Command(BaseCommand):
             ('dispatcher2', 'disp123', 'SC'),
             ('dispatcher3', 'disp123', 'NC'),
             ('dispatcher4', 'disp123', 'SW'),
-            ('dispatcher5', 'disp123', 'NW'),
             ('dispatcher_all', 'disp123', None),
         ]
         dispatchers = []
@@ -101,7 +100,7 @@ class Command(BaseCommand):
                     self.stdout.write(f'Driver username: {old_uname} -> {new_uname}')
 
         # 司机与车辆（每区 6 个司机），车牌号格式：省份简称+字母+5位数字（类真实车牌）
-        region_plate_prefix = {'EC': '沪A', 'SC': '粤B', 'NC': '京C', 'SW': '川D', 'NW': '陕E'}
+        region_plate_prefix = {'EC': '沪A', 'SC': '粤B', 'NC': '京C', 'SW': '川D'}
         driver_password = 'driver123'
         region_codes = list(regions.keys())
         vehicles = []
@@ -140,16 +139,16 @@ class Command(BaseCommand):
                 if created or d_created or v_created:
                     self.stdout.write(f'Upsert {uname} / {driver_password} -> {vehicle.plate_no}')
 
-        # 订单（每区 25 条，混合状态）
+        # 订单（每区 25 条，仅保留极少数非 pending，用于演示）
         origins = ['上海仓库', '广州仓库', '北京仓库', '成都仓库', '西安仓库', '南京仓库', '深圳仓库', '天津仓库']
         destinations = ['杭州收货点', '佛山收货点', '廊坊收货点', '绵阳收货点', '咸阳收货点', '苏州收货点', '东莞收货点', '唐山收货点']
         cargoes = ['电子产品', '服装', '食品', '家电', '建材', '日用品', '医药用品', '汽配']
-        statuses = ['pending', 'assigned', 'in_transit', 'delivered']
         created_orders = 0
         for region_code in region_codes:
             for i in range(1, 26):
                 order_no = f'FD{region_code}{i:06d}'
-                status_choice = random.choices(statuses, weights=[45, 25, 20, 10], k=1)[0]
+                # 默认全部初始化为 pending，后面再挑 3 条改为已分配/在途/已送达
+                status_choice = 'pending'
                 priority = random.choices([1, 2, 3], weights=[25, 55, 20], k=1)[0]
                 origin = f'{random.choice(origins)}{random.randint(1, 20)}'
                 dest = f'{random.choice(destinations)}{random.randint(1, 30)}'
@@ -173,14 +172,40 @@ class Command(BaseCommand):
                     created_orders += 1
         self.stdout.write(f'Orders upserted. Newly created: {created_orders}')
 
-        # 分配/调度记录/位置（对 assigned/in_transit/delivered 的订单进行补全）
+        # 为了保证每次演示数据一致：清理历史分配/调度记录/位置，并把所有订单先重置为 pending
+        OrderAssignment.objects.all().delete()
+        DispatchRecord.objects.all().delete()
+        LocationLog.objects.all().delete()
+        Order.objects.all().update(status='pending')
+
+        # 每个区域仅保留 1 条“已分配”订单：分配给该区域的第一个司机（xx_driver1）
+        special_orders: list[Order] = []
+        for region_code in region_codes:
+            order_no = f'FD{region_code}{1:06d}'  # 每区第 1 条订单作为示例
+            order = Order.objects.filter(order_no=order_no).first()
+            if not order:
+                continue
+            if order.status != 'assigned':
+                order.status = 'assigned'
+                order.save(update_fields=['status'])
+            special_orders.append(order)
+            self.stdout.write(f'Order {order.order_no} status -> assigned')
+
+        # 分配/调度记录/位置（仅对这 4 条 assigned 订单进行补全）
         dispatcher_all = User.objects.filter(username='dispatcher_all').first()
-        for order in Order.objects.exclude(status='pending').select_related('region'):
-            # 为该订单挑一个同区域可用车辆（不够就随便找一个）
-            region_vehicle_candidates = [v for v in vehicles if v.driver and v.driver.region_id == order.region_id]
-            if not region_vehicle_candidates:
-                region_vehicle_candidates = vehicles
-            vehicle = random.choice(region_vehicle_candidates)
+        for order in special_orders:
+            # 固定分配给该区域第一个司机的车辆，保证演示稳定：ec_driver1/sc_driver1/nc_driver1/sw_driver1
+            prefix = order.region.code.lower()
+            driver_username = f'{prefix}_driver1'
+            driver = Driver.objects.filter(user__username=driver_username).select_related('user').first()
+            vehicle = None
+            if driver:
+                vehicle = Vehicle.objects.filter(driver=driver).first()
+            if not vehicle:
+                # 兜底：找同区域任意车辆
+                region_vehicle_candidates = [v for v in vehicles if v.driver and v.driver.region_id == order.region_id]
+                vehicle = random.choice(region_vehicle_candidates) if region_vehicle_candidates else random.choice(vehicles)
+
             assigned_by = dispatcher_all or random.choice(dispatchers)
 
             OrderAssignment.objects.get_or_create(
