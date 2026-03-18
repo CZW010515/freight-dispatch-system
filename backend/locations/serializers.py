@@ -8,7 +8,7 @@ class LocationLogSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = LocationLog
-        fields = ['id', 'vehicle', 'lat', 'lng', 'speed', 'is_arrived', 'created_at']
+        fields = ["id", "vehicle", "lat", "lng", "speed", "is_arrived", "created_at"]
 
 
 class LocationReportSerializer(serializers.ModelSerializer):
@@ -16,4 +16,4 @@ class LocationReportSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = LocationLog
-        fields = ['lat', 'lng', 'speed', 'is_arrived', 'order_id']
+        fields = ["lat", "lng", "speed", "is_arrived", "order_id"]
