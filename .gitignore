@@ -1,3 +1,11 @@
+# --- Secrets ---
+backend/.env
+frontend/.env
+.env
+.env.*
+!.env.example
+!**/.env.example
+
 # --- Python / Django ---
 backend/venv/
 backend/__pycache__/
